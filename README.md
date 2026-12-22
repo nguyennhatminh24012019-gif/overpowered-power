@@ -1,5 +1,5 @@
 # Overpowered Power
 
-Game hành động 2D: bạn là con người sở hữu sức mạnh vượt giới hạn, chống lại hàng trăm đợt quái vật — chơi trên máy tính và iPhone.
+Game 3D Fight Battleground: bạn là người que sở hữu sức mạnh vượt giới hạn, chiến đấu với hàng trăm đợt người que đột biến (Three.js r128, MIT, trong lib/).
 
 Chơi tại: https://nguyennhatminh24012019-gif.github.io/overpowered-power/
