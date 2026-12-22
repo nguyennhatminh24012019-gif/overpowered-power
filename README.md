@@ -1,5 +1,5 @@
 # Overpowered Power
 
-Game 3D Fight Battleground: bạn là người que sở hữu sức mạnh vượt giới hạn, chiến đấu với hàng trăm đợt người que đột biến (Three.js r128, MIT, trong lib/).
+Game 3D Fight Battleground — người que cầm súng trong thế giới vô hạn: đồi cỏ, núi, hồ, cây; trọng lực, nhảy, xây tường/dốc/sàn (bot cũng xây).
 
 Chơi tại: https://nguyennhatminh24012019-gif.github.io/overpowered-power/
