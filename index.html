@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#7fb6e8">
-<title>Overpowered Power</title>
+<title>OWG Fight</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 html,body{width:100%;height:100%;overflow:hidden;background:#7fb6e8;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;overscroll-behavior:none}
@@ -35,7 +35,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .sk.build{--c:#f0b56a}
 .sk.off{opacity:.45}
 .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 40%,#0b1a3a99,#050816e6 75%);z-index:10;padding:20px;text-align:center}
-.title{font-size:clamp(36px,9vw,92px);font-weight:900;letter-spacing:3px;line-height:1.05;color:#fff;text-shadow:0 0 10px #fff,0 0 24px #f0f,0 0 48px #f0f,0 0 90px #7a00ff;animation:glow 1.6s ease-in-out infinite alternate}
+.title{font-size:clamp(52px,14vw,130px);font-weight:900;letter-spacing:3px;line-height:1.05;color:#fff;text-shadow:0 0 10px #fff,0 0 24px #f0f,0 0 48px #f0f,0 0 90px #7a00ff;animation:glow 1.6s ease-in-out infinite alternate}
 .title span{display:block;color:#ffe96b;text-shadow:0 0 10px #fff,0 0 24px #ffb700,0 0 60px #ff6a00}
 .tag{font-size:clamp(13px,3vw,19px);letter-spacing:5px;color:#2df5ff;text-shadow:0 0 12px #2df5ff;font-weight:800}
 @keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.3);transform:scale(1.02)}}
@@ -82,7 +82,7 @@ h2{font-size:clamp(26px,6vw,44px);color:#fff;text-shadow:0 0 18px #f0f}
 
 <div class="screen" id="menu">
   <div class="tag">3D FIGHT BATTLEGROUND · THẾ GIỚI VÔ HẠN</div>
-  <div class="title">OVERPOWERED<span>POWER</span></div>
+  <div class="title">OWG<span>FIGHT</span></div>
   <p class="sub">Bạn là một người que cầm súng giữa thế giới đồi cỏ và núi non trải dài vô tận. Xây tường, dốc, sàn để chắn đạn và leo cao — bọn bot người que cũng biết xây! Sống sót qua hàng trăm đợt và những con trùm khổng lồ.</p>
   <div class="colors" id="colors"></div>
   <button class="btn" id="startBtn">CHƠI NGAY</button>
@@ -114,7 +114,7 @@ h2{font-size:clamp(26px,6vw,44px);color:#fff;text-shadow:0 0 18px #f0f}
 <script>
 'use strict';
 // =========================================================
-//  OVERPOWERED POWER — thế giới vô hạn, xây dựng, vật lý
+//  OWG FIGHT — thế giới vô hạn, xây dựng, vật lý
 // =========================================================
 const $ = id => document.getElementById(id);
 const show = id => $(id).classList.remove('hidden'), hide = id => $(id).classList.add('hidden');
@@ -152,6 +152,7 @@ function terrainH(x, z) {
 // ---------------- THREE ----------------
 const glc = $('gl'), fx = $('fx'), fctx = fx.getContext('2d');
 const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const FOG = 0xbcd6ee;
@@ -199,13 +200,105 @@ const clouds = new THREE.Group(); scene.add(clouds);
     clouds.add(c);
   }
 })();
+// ---------------- TEXTURE THỦ TỤC ----------------
+const TS = isTouch ? 256 : 512, ANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+function mkCanvas(n) { const c = document.createElement('canvas'); c.width = c.height = n; return c; }
+function toTex(c, rep) { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO; if (rep) t.repeat.set(rep, rep); return t; }
+function normalFrom(c, str) {
+  const n = c.width, src = c.getContext('2d').getImageData(0, 0, n, n).data, out = mkCanvas(n), g = out.getContext('2d'), img = g.createImageData(n, n), d = img.data;
+  const h = (x, y) => src[(((y + n) % n) * n + ((x + n) % n)) * 4] / 255;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = (h(x - 1, y) - h(x + 1, y)) * str, dy = (h(x, y - 1) - h(x, y + 1)) * str, l = Math.hypot(dx, dy, 1), i = (y * n + x) * 4;
+    d[i] = (dx / l * 0.5 + 0.5) * 255; d[i + 1] = (dy / l * 0.5 + 0.5) * 255; d[i + 2] = (1 / l * 0.5 + 0.5) * 255; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return out;
+}
+function blotches(g, n, count, rMin, rMax, cols, alpha) {
+  for (let i = 0; i < count; i++) {
+    const x = Math.random() * n, y = Math.random() * n, r = rMin + Math.random() * (rMax - rMin);
+    g.globalAlpha = alpha; g.fillStyle = cols[Math.floor(Math.random() * cols.length)];
+    for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { g.beginPath(); g.arc(x + ox, y + oy, r, 0, 6.28); g.fill(); }
+  }
+  g.globalAlpha = 1;
+}
+// cỏ: nền sáng + hàng ngàn ngọn cỏ nhỏ
+const grassCanvas = (function () {
+  const n = TS, c = mkCanvas(n), g = c.getContext('2d');
+  g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, n, n);
+  blotches(g, n, 60, n * 0.03, n * 0.12, ['#b0b0b0', '#e0e0e0', '#a8a8a8'], 0.25);
+  g.lineCap = 'round';
+  for (let i = 0; i < n * n / 40; i++) {
+    const x = Math.random() * n, y = Math.random() * n, l = 2 + Math.random() * n / 60, a = -Math.PI / 2 + (Math.random() - 0.5) * 1.1, v = 150 + Math.random() * 105 | 0;
+    g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 0.6 + Math.random() * 1.2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  blotches(g, n, n / 3, 0.6, 2, ['#8a8a8a', '#707070'], 0.5);
+  return c;
+})();
+const grassTex = toTex(grassCanvas, 10), grassNor = toTex(normalFrom(grassCanvas, 2.5), 10);
+// đá
+const rockCanvas = (function () {
+  const n = TS / 2, c = mkCanvas(n), g = c.getContext('2d');
+  g.fillStyle = '#bdbdbd'; g.fillRect(0, 0, n, n);
+  blotches(g, n, 140, 2, n * 0.1, ['#9a9a9a', '#d4d4d4', '#a6a6a6', '#c8c8c8'], 0.35);
+  blotches(g, n, 900, 0.5, 1.6, ['#6e6e6e', '#eeeeee'], 0.6);
+  g.strokeStyle = 'rgba(60,60,60,.55)';
+  for (let i = 0; i < 14; i++) { let x = Math.random() * n, y = Math.random() * n; g.lineWidth = 0.6 + Math.random(); g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - 0.5) * 30; y += Math.random() * 18; g.lineTo(x, y); } g.stroke(); }
+  return c;
+})();
+const rockTex = toTex(rockCanvas), rockNor = toTex(normalFrom(rockCanvas, 4));
+// vỏ cây
+const barkCanvas = (function () {
+  const n = 128, c = mkCanvas(n), g = c.getContext('2d');
+  g.fillStyle = '#c9c9c9'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 70; i++) { const x = Math.random() * n, v = 90 + Math.random() * 120 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + (Math.random() - 0.5) * 10, n / 3, x + (Math.random() - 0.5) * 10, n * 2 / 3, x, n); g.stroke(); }
+  return c;
+})();
+const barkTex = toTex(barkCanvas), barkNor = toTex(normalFrom(barkCanvas, 5));
+barkTex.repeat.set(2, 1); barkNor.repeat.set(2, 1);
+// lá
+const leafCanvas = (function () {
+  const n = 256, c = mkCanvas(n), g = c.getContext('2d');
+  g.fillStyle = '#b4b4b4'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 1600; i++) { const x = Math.random() * n, y = Math.random() * n, v = 120 + Math.random() * 135 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x, y, 2 + Math.random() * 4, 1 + Math.random() * 2, Math.random() * 3, 0, 6.28); g.fill(); }
+  return c;
+})();
+const leafTex = toTex(leafCanvas, 2), leafNor = toTex(normalFrom(leafCanvas, 3), 2);
+// nước: normal map sóng
+const waterCanvas = (function () {
+  const n = 256, c = mkCanvas(n), g = c.getContext('2d'), img = g.createImageData(n, n), d = img.data;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    let v = 0; for (let k = 1; k <= 4; k++) v += Math.sin((x * k * 2 + Math.sin(y * 0.05 * k) * 18) * Math.PI * 2 / n) * Math.cos((y * k * 2 + Math.cos(x * 0.04 * k) * 14) * Math.PI * 2 / n) / k;
+    const i = (y * n + x) * 4; d[i] = d[i + 1] = d[i + 2] = (v * 0.35 + 0.5) * 255; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0); return c;
+})();
+const waterNor = toTex(normalFrom(waterCanvas, 3), 24), waterNor2 = waterNor.clone(); waterNor2.needsUpdate = true;
+// gió làm cỏ & lá đung đưa
+const windU = { value: 0 };
+function addWind(mat, amp, key) {
+  mat.customProgramCacheKey = () => 'wind_' + key;
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uTime = windU;
+    sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+#ifdef USE_INSTANCING
+  vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+#else
+  vec3 ip = vec3(0.0);
+#endif
+  float wv = sin(uTime * 1.6 + ip.x * 0.13 + ip.z * 0.09) + 0.45 * sin(uTime * 3.3 + ip.x * 0.37 - ip.z * 0.21);
+  float hk = max(position.y, 0.0);
+  transformed.x += wv * ${amp.toFixed(4)} * hk;
+  transformed.z += wv * ${(amp * 0.6).toFixed(4)} * hk;`);
+  };
+}
 // nước
-const water = new THREE.Mesh(new THREE.PlaneGeometry(CH * (VIEW * 2 + 3), CH * (VIEW * 2 + 3)), new THREE.MeshStandardMaterial({ color: 0x2b7fc4, transparent: true, opacity: 0.78, roughness: 0.08, metalness: 0.35 }));
+const water = new THREE.Mesh(new THREE.PlaneGeometry(CH * (VIEW * 2 + 3), CH * (VIEW * 2 + 3)), new THREE.MeshStandardMaterial({ color: 0x2a92c8, transparent: true, opacity: 0.8, roughness: 0.12, metalness: 0.45, normalMap: waterNor, normalScale: new THREE.Vector2(0.6, 0.6) }));
 water.rotation.x = -Math.PI / 2; water.position.y = WATER; water.receiveShadow = true; scene.add(water);
 
 // ---------------- CHUNK ĐỊA HÌNH VÔ HẠN ----------------
 const chunks = new Map();
-const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, map: grassTex, normalMap: grassNor, normalScale: new THREE.Vector2(0.9, 0.9) });
 const trunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 2.8, 6); trunkGeo.translate(0, 1.4, 0);
 const pineGeo = new THREE.ConeGeometry(1.6, 3.4, 7); pineGeo.translate(0, 3.6, 0);
 const pine2Geo = new THREE.ConeGeometry(1.15, 2.6, 7); pine2Geo.translate(0, 5.3, 0);
@@ -213,10 +306,12 @@ const roundGeo = new THREE.IcosahedronGeometry(1.8, 1); roundGeo.translate(0, 3.
 const rockGeo = new THREE.DodecahedronGeometry(1, 0);
 const grassGeo = new THREE.ConeGeometry(0.09, 0.75, 3); grassGeo.translate(0, 0.33, 0);
 const flowerGeo = new THREE.SphereGeometry(0.13, 5, 4); flowerGeo.translate(0, 0.55, 0);
-const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4a2b, roughness: 0.9 });
-const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true });
-const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7a5434, roughness: 0.95, map: barkTex, normalMap: barkNor });
+const leafMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true, map: leafTex, normalMap: leafNor });
+const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true, map: rockTex, normalMap: rockNor });
 const grassMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+const flowerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 });
+addWind(leafMat, 0.018, 'leaf'); addWind(grassMat, 0.32, 'grass'); addWind(flowerMat, 0.28, 'flower');
 function seeded(cx, cz) { let s = (hash(cx * 7 + 3, cz * 13 + 5) * 2147483647) | 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) | 0; return (s >>> 0) / 4294967296; }; }
 function slopeAt(x, z) { const e = 0.8, hx = terrainH(x + e, z) - terrainH(x - e, z), hz = terrainH(x, z + e) - terrainH(x, z - e); return 1 - (2 * e) / Math.hypot(hx, 2 * e, hz); }
 const dummy = new THREE.Object3D(), tmpC = new THREE.Color();
@@ -240,7 +335,7 @@ function buildChunk(cx, cz) {
     const hx = terrainH(x + e, z) - terrainH(x - e, z), hz = terrainH(x, z + e) - terrainH(x, z - e);
     let nx = -hx, ny = 2 * e, nz = -hz; const L = Math.hypot(nx, ny, nz); nx /= L; ny /= L; nz /= L; nor.setXYZ(i, nx, ny, nz);
     const slope = 1 - ny, v = vnoise(x * 0.05, z * 0.05), v2 = vnoise(x * 0.3, z * 0.3);
-    let r = 0.24 + v * 0.13 + v2 * 0.03, g = 0.45 + v * 0.14 + v2 * 0.04, b = 0.13 + v * 0.05;
+    let r = 0.15 + v * 0.12 + v2 * 0.03, g = 0.44 + v * 0.16 + v2 * 0.04, b = 0.09 + v * 0.04;
     if (h < WATER + 1.1) { const t = clamp((WATER + 1.1 - h) * 1.5, 0, 1); r += (0.82 - r) * t; g += (0.75 - g) * t; b += (0.52 - b) * t; }
     if (slope > 0.22) { const t = clamp((slope - 0.22) * 5, 0, 1); r += (0.47 - r) * t; g += (0.37 - g) * t; b += (0.25 - b) * t; }
     if (slope > 0.42) { const t = clamp((slope - 0.42) * 4, 0, 1); r += (0.52 - r) * t; g += (0.52 - g) * t; b += (0.55 - b) * t; }
@@ -271,12 +366,12 @@ function buildChunk(cx, cz) {
     if (rnd() < 0.08) flowers.push(t); else grass.push(t);
   }
   [instanced(trunkGeo, trunkMat, trunks, null, true),
-   instanced(pineGeo, leafMat, pines, (t, c) => c.setRGB(0.14 + t.c * 0.08, 0.38 + t.c * 0.12, 0.17), true),
-   instanced(pine2Geo, leafMat, pines, (t, c) => c.setRGB(0.16 + t.c * 0.08, 0.42 + t.c * 0.12, 0.19), true),
-   instanced(roundGeo, leafMat, rounds, (t, c) => c.setRGB(0.3 + t.c * 0.15, 0.55 + t.c * 0.12, 0.2), true),
-   instanced(rockGeo, rockMat, rocks, (t, c) => c.setRGB(0.5 + t.c * 0.15, 0.5 + t.c * 0.14, 0.52 + t.c * 0.12), true),
-   instanced(grassGeo, grassMat, grass, (t, c) => c.setRGB(0.3 + t.c * 0.15, 0.58 + t.c * 0.2, 0.18), false),
-   instanced(flowerGeo, grassMat, flowers, (t, c) => c.set(['#ffffff', '#ffd93d', '#ff6bb5', '#b18cff', '#ff5a5a'][Math.floor(t.c * 5)]), false)
+   instanced(pineGeo, leafMat, pines, (t, c) => c.setRGB(0.08 + t.c * 0.06, 0.34 + t.c * 0.12, 0.12), true),
+   instanced(pine2Geo, leafMat, pines, (t, c) => c.setRGB(0.1 + t.c * 0.06, 0.4 + t.c * 0.12, 0.14), true),
+   instanced(roundGeo, leafMat, rounds, (t, c) => c.setRGB(0.22 + t.c * 0.15, 0.52 + t.c * 0.12, 0.12), true),
+   instanced(rockGeo, rockMat, rocks, (t, c) => c.setRGB(0.48 + t.c * 0.15, 0.5 + t.c * 0.15, 0.52 + t.c * 0.15), true),
+   instanced(grassGeo, grassMat, grass, (t, c) => c.setRGB(0.18 + t.c * 0.12, 0.5 + t.c * 0.2, 0.1), false),
+   instanced(flowerGeo, flowerMat, flowers, (t, c) => c.set(['#ffffff', '#ffd93d', '#ff6bb5', '#b18cff', '#ff5a5a'][Math.floor(t.c * 5)]), false)
   ].forEach(m => { if (m) { m.position.set(ox, 0, oz); grp.add(m); } });
   scene.add(grp);
   return { cx, cz, grp, cols };
@@ -327,8 +422,8 @@ const woodTex = (function () {
   }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
 })();
-const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.8 });
-const botMat = new THREE.MeshStandardMaterial({ color: 0x4a505c, metalness: 0.7, roughness: 0.35, emissive: 0x5a0010, emissiveIntensity: 0.5 });
+const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.8, normalMap: toTex(normalFrom(woodTex.image, 3)) });
+const botMat = new THREE.MeshStandardMaterial({ color: 0x6a707c, metalness: 0.35, roughness: 0.45, emissive: 0x400008, emissiveIntensity: 0.25, map: rockTex, normalMap: rockNor });
 const wallGeo = new THREE.BoxGeometry(0.3, PH, GRID), floorGeo = new THREE.BoxGeometry(GRID, 0.25, GRID), rampGeo = new THREE.BoxGeometry(GRID * Math.SQRT2, 0.25, GRID);
 const edgeMatP = new THREE.LineBasicMaterial({ color: 0x8fdcff }), edgeMatB = new THREE.LineBasicMaterial({ color: 0xff3d5a });
 const edgeGeos = { wall: new THREE.EdgesGeometry(wallGeo), floor: new THREE.EdgesGeometry(floorGeo), ramp: new THREE.EdgesGeometry(rampGeo) };
@@ -362,6 +457,7 @@ function buildPiece(kind, x, z, y0, dir, owner) {
 }
 function destroyPiece(p, quiet) {
   scene.remove(p.grp);
+  if (!quiet) spawnDebris(p);
   pieces = pieces.filter(q => q !== p);
   const l = pieceGrid.get(p.key); if (l) { const i = l.indexOf(p); if (i >= 0) l.splice(i, 1); }
   if (!quiet) { burst(p.x, p.y0 + 2, p.z, p.owner === 'bot' ? ['#4a505c', '#ff3d5a'] : ['#b8884f', '#7a5530'], 22, 10, true); sfx('break'); }
@@ -369,6 +465,47 @@ function destroyPiece(p, quiet) {
 function damagePiece(p, d) {
   p.hp -= d; p.flash = 0.1;
   if (p.hp <= 0) destroyPiece(p);
+}
+// mảnh vỡ vật lý: văng, xoay, nảy, trượt trên địa hình
+const plankGeo = new THREE.BoxGeometry(1.5, 0.14, 0.42);
+let debris = [];
+function spawnDebris(p) {
+  const n = isTouch ? 6 : 10;
+  for (let i = 0; i < n; i++) {
+    if (debris.length > 120) { const o = debris.shift(); scene.remove(o.m); }
+    const m = new THREE.Mesh(plankGeo, p.owner === 'bot' ? botMat : woodMat); m.castShadow = true;
+    const u = (Math.random() - 0.5) * GRID, hy = p.kind === 'wall' ? Math.random() * PH : p.kind === 'ramp' ? Math.random() * PH : 0.2;
+    const x = p.x + (p.kind === 'wall' ? -p.dz * u : (Math.random() - 0.5) * GRID), z = p.z + (p.kind === 'wall' ? p.dx * u : (Math.random() - 0.5) * GRID);
+    m.position.set(x, p.y0 + hy, z); m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); scene.add(m);
+    const a = Math.random() * 6.28, sp = 2 + Math.random() * 6;
+    debris.push({ m, vx: Math.cos(a) * sp, vy: 3 + Math.random() * 7, vz: Math.sin(a) * sp, wx: (Math.random() - 0.5) * 14, wy: (Math.random() - 0.5) * 10, wz: (Math.random() - 0.5) * 14, life: 5 + Math.random() * 2, rest: 0 });
+  }
+}
+function stepDebris(dt) {
+  for (let i = debris.length - 1; i >= 0; i--) {
+    const d = debris[i], m = d.m;
+    d.vy -= GRAV * dt;
+    m.position.x += d.vx * dt; m.position.y += d.vy * dt; m.position.z += d.vz * dt;
+    m.rotation.x += d.wx * dt; m.rotation.y += d.wy * dt; m.rotation.z += d.wz * dt;
+    const g = groundAt(m.position.x, m.position.z, m.position.y, 0.5) + 0.07;
+    if (m.position.y < g) {
+      m.position.y = g;
+      if (d.vy < -2) { d.vy = -d.vy * 0.32; d.wx *= -0.5; d.wz *= -0.5; }
+      else { d.vy = 0; d.rest += dt;
+        // nằm phẳng dần xuống đất
+        m.rotation.x += (Math.round(m.rotation.x / Math.PI) * Math.PI - m.rotation.x) * Math.min(1, dt * 8);
+        m.rotation.z += (Math.round(m.rotation.z / Math.PI) * Math.PI - m.rotation.z) * Math.min(1, dt * 8);
+        d.wx *= 0.8; d.wz *= 0.8;
+      }
+      // ma sát + trượt xuống dốc
+      d.vx *= Math.pow(0.04, dt); d.vz *= Math.pow(0.04, dt); d.wy *= Math.pow(0.05, dt);
+      const e = 0.6, hx = terrainH(m.position.x + e, m.position.z) - terrainH(m.position.x - e, m.position.z), hz = terrainH(m.position.x, m.position.z + e) - terrainH(m.position.x, m.position.z - e);
+      d.vx -= hx * 6 * dt; d.vz -= hz * 6 * dt;
+    }
+    d.life -= dt;
+    if (d.life < 0.6) m.scale.setScalar(Math.max(0.01, d.life / 0.6));
+    if (d.life <= 0) { scene.remove(m); debris.splice(i, 1); }
+  }
 }
 // mặt trên (đứng được) của sàn/dốc
 function pieceTop(p, x, z) {
@@ -602,6 +739,7 @@ function clearWorld() {
   bullets.forEach(b => boltPool.put(b.m)); ebullets.forEach(b => eboltPool.put(b.m));
   parts.forEach(p => partPool.put(p.m)); gems.forEach(g => gemPool.put(g.m)); rings.forEach(r => scene.remove(r.m));
   [...pieces].forEach(p => destroyPiece(p, true)); pieceGrid.clear();
+  debris.forEach(d => scene.remove(d.m)); debris = [];
   bullets = []; ebullets = []; enemies = []; parts = []; gems = []; texts = []; rings = []; ghosts = []; corpses = []; beam = null; laserGrp.visible = false;
   if (hero) scene.remove(hero.root);
 }
@@ -1129,10 +1267,24 @@ function update(dt) {
     e.x += e.vx * dt; e.z += e.vz * dt;
     if (e.type !== 'boss') collideStatic(e, e.r);
     e.atk -= dt;
-    collideWalls(e, e.r, e.y, p => { if (p.owner === 'player' && e.atk <= 0) { e.atk = 0.9; e.s.punch = 0.22; e.s.side = -e.s.side; damagePiece(p, e.dmg * 1.4); burst(e.x + Math.cos(a), e.y + 1.5, e.z + Math.sin(a), ['#b8884f'], 3, 5, true); sfx('punch'); } }, 'bot');
+    let blocked = null;
+    collideWalls(e, e.r, e.y, p => { blocked = p; }, 'bot');
+    // bot không phá được tường: bị chặn thì men theo tường, hoặc tự xây dốc để vượt qua
+    if (blocked) {
+      e.blockT = (e.blockT || 0) + dt;
+      const tx = -blocked.dz, tz = blocked.dx, side = ((P.x - e.x) * tx + (P.z - e.z) * tz) >= 0 ? 1 : -1;
+      e.x += tx * side * e.spd * 0.7 * dt; e.z += tz * side * e.spd * 0.7 * dt;
+      if (e.blockT > 0.8 && e.onGround && e.type !== 'boss') {
+        const sg = ((P.x - blocked.x) * blocked.dx + (P.z - blocked.z) * blocked.dz) >= 0 ? 1 : -1;
+        const dir = snapDir(Math.atan2(blocked.dz * sg, blocked.dx * sg));
+        const gx = (Math.floor(e.x / GRID) + 0.5) * GRID, gz = (Math.floor(e.z / GRID) + 0.5) * GRID;
+        buildPiece('ramp', gx, gz, e.y - 0.15, dir, 'bot'); e.blockT = -1.5; e.s.punch = 0.22;
+        e.vy = 15; e.onGround = false; e.vx = blocked.dx * sg * 4; e.vz = blocked.dz * sg * 4; // leo dốc nhảy qua tường
+      }
+    } else if (e.blockT > 0) e.blockT = Math.max(0, e.blockT - dt);
     const fallV = e.vy;
     const land = bodyPhysics(e, dt, 1.3 * Math.max(1, e.sc * 0.6));
-    if (land && fallV < -15) { shake = Math.max(shake, e.type === 'boss' ? 2.5 : 0.2); addRing(e.x, e.z, 3 * e.sc, 0.35, 0xff2dd2, false, e.y + 0.2); burst(e.x, e.y + 0.2, e.z, ['#cbbf9a', '#8a7a55'], e.type === 'boss' ? 40 : 6, e.type === 'boss' ? 14 : 5, true); if (e.type === 'boss') { sfx('heavy'); if (dd < 7) hurtPlayer(e.dmg); for (const p of [...pieces]) if (p.owner === 'player' && (p.x - e.x) ** 2 + (p.z - e.z) ** 2 < 64) damagePiece(p, 200); } }
+    if (land && fallV < -15) { shake = Math.max(shake, e.type === 'boss' ? 2.5 : 0.2); addRing(e.x, e.z, 3 * e.sc, 0.35, 0xff2dd2, false, e.y + 0.2); burst(e.x, e.y + 0.2, e.z, ['#cbbf9a', '#8a7a55'], e.type === 'boss' ? 40 : 6, e.type === 'boss' ? 14 : 5, true); if (e.type === 'boss') { sfx('heavy'); if (dd < 7) hurtPlayer(e.dmg); } }
     if (dd < P.r + e.r && dd > 0.01 && Math.abs(e.y - P.y) < 1.8 * e.sc) { const m = (P.r + e.r - dd) / dd; e.x -= (P.x - e.x) * m; e.z -= (P.z - e.z) * m; }
     if (dd < P.r + e.r + 0.9 * e.sc && Math.abs(e.y - P.y) < 1.8 * e.sc) {
       if (e.atk <= 0) { e.atk = e.type === 'boss' ? 1.2 : 0.9; e.s.punch = 0.22; e.s.side = -e.s.side; hurtPlayer(e.dmg); }
@@ -1198,6 +1350,7 @@ function update(dt) {
   stepFx(dt);
 }
 function stepFx(dt) {
+  stepDebris(dt);
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; p.vy -= 22 * dt; p.vx *= 0.97; p.vz *= 0.97;
     p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
@@ -1213,13 +1366,25 @@ function stepFx(dt) {
     if (r.life <= 0) { scene.remove(r.m); r.m.material.dispose(); rings.splice(i, 1); }
   }
   for (let i = ghosts.length - 1; i >= 0; i--) { const g = ghosts[i]; g.life -= dt; g.root.scale.setScalar(1.15 * (0.7 + g.life)); if (g.life <= 0) { scene.remove(g.root); ghosts.splice(i, 1); } }
-  // xác bay theo vật lý, nảy và lăn trên đất
+  // xác bay theo vật lý, nảy và lăn trên đất; tay chân ragdoll vung theo quán tính
+function ragdoll(c, dt) {
+  const s = c.s, air = c.y > terrainH(c.x, c.z) + 0.05;
+  if (!c.limb) { c.limb = [0, 1, 2, 3].map(() => ({ x: 0, vx: (Math.random() - 0.5) * 20, z: 0, vz: (Math.random() - 0.5) * 20, tx: (Math.random() - 0.5) * 1.2, tz: (Math.random() - 0.5) * 2.4 })); s.gunGrp && (s.gunGrp.visible = false); }
+  [s.lArm, s.rArm, s.lLeg, s.rLeg].forEach((L, i) => {
+    const q = c.limb[i], tz = i < 2 ? (i === 0 ? -1.3 : 1.3) + q.tz * 0.3 : (i === 2 ? -0.35 : 0.35) + q.tz * 0.1;
+    if (air) { q.vx += (Math.random() - 0.5) * 60 * dt - c.vy * 0.4 * dt; q.vz += (Math.random() - 0.5) * 60 * dt; }
+    q.vx += ((air ? 0 : q.tx) - q.x) * 40 * dt; q.vz += ((air ? tz * 0.6 : tz) - q.z) * 40 * dt;
+    q.vx *= Math.pow(air ? 0.3 : 0.02, dt); q.vz *= Math.pow(air ? 0.3 : 0.02, dt);
+    q.x += q.vx * dt; q.z += q.vz * dt; L.rotation.x = q.x; L.rotation.z = q.z;
+  });
+  s.head.rotation.z = Math.sin(c.life * 9) * (air ? 0.4 : 0);
+}
   for (let i = corpses.length - 1; i >= 0; i--) {
     const c = corpses[i]; c.vy -= GRAV * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y += c.vy * dt;
     const g = terrainH(c.x, c.z);
     if (c.y < g) { c.y = g; c.vy = Math.abs(c.vy) * 0.35; c.vx *= 0.7; c.vz *= 0.7; c.spin *= 0.6; if (Math.abs(c.vy) < 1.5) c.vy = 0; }
     c.tilt = Math.min(Math.PI / 2, c.tilt + dt * 4);
-    animStick(c.s, dt, 0, 1);
+    ragdoll(c, dt);
     c.s.root.position.set(c.x, c.y, c.z); c.s.body.rotation.x = c.tilt; c.s.root.rotation.y += c.spin * dt * 0.3;
     c.life -= dt; if (!c.keep && c.life < 0.5) c.s.root.scale.multiplyScalar(0.92);
     if (c.life <= 0 && !c.keep) { scene.remove(c.s.root); corpses.splice(i, 1); }
@@ -1279,6 +1444,8 @@ function syncScene(dt) {
     aimMark.visible = false; godAura.visible = godRing.visible = false; spikeGrp.visible = false; buildGhost.visible = false;
     follow(0, gy, 0);
   }
+  windU.value = performance.now() / 1000;
+  waterNor.offset.set(windU.value * 0.012, windU.value * 0.007);
   for (const c of clouds.children) { c.position.x += c.userData.v * dt; if (c.position.x - camera.position.x > 280) c.position.x -= 560; if (c.position.x - camera.position.x < -280) c.position.x += 560; if (c.position.z - camera.position.z > 280) c.position.z -= 560; if (c.position.z - camera.position.z < -280) c.position.z += 560; }
 }
 function follow(x, y, z) {
@@ -1381,7 +1548,7 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__dbg = { get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get pieces() { return pieces; }, get chunks() { return chunks.size; }, step(sec) { for (let t = 0; t < sec; t += 0.016) if (state === 'play') { update(0.016); syncScene(0.016); } } };
+window.__dbg = { get P() { return P; }, get enemies() { return enemies; }, get state() { return state; }, get pieces() { return pieces; }, get chunks() { return chunks.size; }, get debris() { return debris.length; }, breakPiece(i) { damagePiece(pieces[i], 1e9); }, step(sec) { for (let t = 0; t < sec; t += 0.016) if (state === 'play') { update(0.016); syncScene(0.016); } } };
 </script>
 </body>
 </html>
